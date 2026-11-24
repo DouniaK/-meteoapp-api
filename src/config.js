@@ -22,6 +22,13 @@ module.exports = {
   mongoUri: process.env.MONGODB_URI || null,
   mongoDbName: process.env.MONGODB_DB || "meteoapp",
   // Durée de conservation de l'historique (RGPD) ; 0 = pas d'expiration.
+  // Vérification en deux étapes par e-mail (API Brevo).
+  // Secrets : uniquement dans les variables d'environnement.
+  brevoApiKey: process.env.BREVO_API_KEY || null,
+  mailFrom: process.env.MAIL_FROM || null,
+  loginCodeTtlMinutes: Number(process.env.LOGIN_CODE_TTL_MINUTES) || 10,
+  loginCodeMaxAttempts: 5,
+  loginCodeResendSeconds: 60,
   historyTtlDays:
     process.env.HISTORY_TTL_DAYS !== undefined
       ? Number(process.env.HISTORY_TTL_DAYS)

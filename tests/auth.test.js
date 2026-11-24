@@ -5,13 +5,15 @@ beforeAll(resetDb);
 afterAll(closeDb);
 
 describe("POST /api/auth/register", () => {
-  test("crée un compte et renvoie un jeton, sans jamais exposer le hash", async () => {
+  test("crée un compte et demande le code e-mail, sans jamais exposer le hash", async () => {
     const res = await request(app)
       .post("/api/auth/register")
       .send({ email: "Nouveau@Test.fr", password: "motdepasse1" });
     expect(res.status).toBe(201);
-    expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user.email).toBe("nouveau@test.fr"); // normalisé en minuscules
+    expect(res.body.mfaRequired).toBe(true);
+    expect(res.body.mfaToken).toEqual(expect.any(String));
+    expect(res.body.token).toBeUndefined(); // pas de session avant le code
+    expect(res.body.email).toBe("n***@test.fr"); // normalisé et masqué
     expect(JSON.stringify(res.body)).not.toMatch(/hash/i);
   });
 
@@ -51,12 +53,14 @@ describe("POST /api/auth/register", () => {
 });
 
 describe("POST /api/auth/login", () => {
-  test("connecte avec les bons identifiants", async () => {
+  test("bons identifiants : passe à l'étape du code (pas encore de session)", async () => {
     const res = await request(app)
       .post("/api/auth/login")
       .send({ email: "nouveau@test.fr", password: "motdepasse1" });
     expect(res.status).toBe(200);
-    expect(res.body.token).toEqual(expect.any(String));
+    expect(res.body.mfaRequired).toBe(true);
+    expect(res.body.mfaToken).toEqual(expect.any(String));
+    expect(res.body.token).toBeUndefined();
   });
 
   test("refuse un mauvais mot de passe (401)", async () => {

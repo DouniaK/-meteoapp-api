@@ -18,8 +18,10 @@ Routes (HTTP)  ->  Services (règles métier)  ->  Repositories (SQL)  ->  Postg
 
 | Méthode | Route | Accès | Rôle |
 |---|---|---|---|
-| POST | /api/auth/register | public | Créer un compte -> 201 `{ token, user }` |
-| POST | /api/auth/login | public | Se connecter -> 200 `{ token, user }` |
+| POST | /api/auth/register | public | Créer un compte -> 201 `{ mfaRequired, mfaToken, email }` + code envoyé par e-mail |
+| POST | /api/auth/login | public | Étape 1 (mot de passe) -> 200 `{ mfaRequired, mfaToken, email }` + code envoyé par e-mail |
+| POST | /api/auth/verify-code `{ mfaToken, code }` | public | Étape 2 (code à 6 chiffres) -> 200 `{ token, user }` |
+| POST | /api/auth/resend-code `{ mfaToken }` | public | Renvoyer un code (1 par minute maximum) |
 | GET | /api/favorites | connecté | Lister mes favoris |
 | POST | /api/favorites `{ label }` | connecté | Ajouter un favori (409 si doublon) |
 | DELETE | /api/favorites/:cityId | connecté | Supprimer un favori (404 si absent) |
@@ -37,12 +39,17 @@ Authentification : en-tête `Authorization: Bearer <jeton>`.
 
 - Mots de passe hachés avec **bcrypt** (jamais stockés ni renvoyés en clair).
 - Authentification par **jeton JWT** signé, durée de vie limitée (7 jours).
+- **Vérification en deux étapes par e-mail** : après le mot de passe, un code à 6 chiffres
+  (tiré avec un générateur cryptographique) est envoyé par e-mail (API Brevo). Le code est
+  stocké sous forme d'empreinte HMAC-SHA256, valable 10 minutes, utilisable une seule fois,
+  bloqué après 5 essais, comparé à temps constant ; renvoi limité à 1 par minute. Le jeton
+  intermédiaire (`purpose: "mfa"`) ne donne accès à aucune donnée.
 - Requêtes SQL **paramétrées** (protection contre l'injection SQL, testée).
 - Message d'erreur identique pour « email inconnu » et « mauvais mot de passe ».
 - **helmet** (en-têtes de sécurité), **limitation de débit** sur la connexion (anti force brute),
   taille des requêtes limitée, détails d'erreurs internes jamais renvoyés au client.
 - Protection contre l'**injection NoSQL** : seules des chaînes de caractères sont acceptées.
-- Secrets (`JWT_SECRET`, `DATABASE_URL`, `MONGODB_URI`) uniquement dans des variables d'environnement.
+- Secrets (`JWT_SECRET`, `DATABASE_URL`, `MONGODB_URI`, `BREVO_API_KEY`) uniquement dans des variables d'environnement.
 
 ## Lancer en local
 

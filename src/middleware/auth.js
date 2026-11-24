@@ -12,6 +12,11 @@ module.exports = (req, res, next) => {
   }
   try {
     const payload = jwt.verify(token, config.jwtSecret);
+    // Un jeton "étape 2" (purpose: "mfa") ne donne accès à rien :
+    // il faut d'abord avoir saisi le code reçu par e-mail.
+    if (payload.purpose) {
+      return next(new HttpError(401, "Vérification du code requise."));
+    }
     req.user = { id: payload.sub };
     return next();
   } catch (err) {

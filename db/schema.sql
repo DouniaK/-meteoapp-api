@@ -4,6 +4,7 @@
 -- =====================================================================
 
 DROP VIEW  IF EXISTS v_feedback_stats;
+DROP TABLE IF EXISTS login_codes;
 DROP TABLE IF EXISTS feedbacks;
 DROP TABLE IF EXISTS favorites;
 DROP TABLE IF EXISTS weather_conditions;
@@ -17,6 +18,17 @@ CREATE TABLE users (
     email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Vérification en deux étapes : code à 6 chiffres envoyé par e-mail.
+-- Seule l'empreinte (HMAC-SHA256) du code est stockée, avec une date
+-- d'expiration et un compteur d'essais (anti force brute).
+CREATE TABLE login_codes (
+    user_id    INTEGER     PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code_hash  VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts   SMALLINT    NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Villes / adresses issues de l'API adresse.gouv.fr (libellé unique).
