@@ -29,4 +29,21 @@ const findById = async (id) => {
   return rows[0] || null;
 };
 
-module.exports = { create, findByEmail, findById };
+// Avec l'empreinte du mot de passe : seulement pour le vérifier (suppression de compte).
+const findByIdWithHash = async (id) => {
+  const { rows } = await pool.query(
+    `SELECT id, email, password_hash FROM users WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+};
+
+// Supprime le compte. Grâce aux clés étrangères, PostgreSQL supprime aussi
+// ses favoris et ses codes de connexion (ON DELETE CASCADE) et rend ses avis
+// anonymes (ON DELETE SET NULL).
+const remove = async (id) => {
+  const { rowCount } = await pool.query(`DELETE FROM users WHERE id = $1`, [id]);
+  return rowCount === 1;
+};
+
+module.exports = { create, findByEmail, findById, findByIdWithHash, remove };

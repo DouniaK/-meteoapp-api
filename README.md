@@ -31,6 +31,7 @@ Routes (HTTP)  ->  Services (règles métier)  ->  Repositories (SQL)  ->  Postg
 | POST | /api/history `{ city }` | connecté | Enregistrer une ville consultée (MongoDB) |
 | GET | /api/history?limit=5 | connecté | Dernières recherches |
 | DELETE | /api/history | connecté | Effacer mon historique |
+| DELETE | /api/account `{ password }` | connecté | Supprimer mon compte et toutes mes données (RGPD) -> 204 |
 | GET | /health | public | Sonde de santé (teste PostgreSQL, et MongoDB si configuré) |
 
 Authentification : en-tête `Authorization: Bearer <jeton>`.
@@ -48,6 +49,8 @@ Authentification : en-tête `Authorization: Bearer <jeton>`.
 - Message d'erreur identique pour « email inconnu » et « mauvais mot de passe ».
 - **helmet** (en-têtes de sécurité), **limitation de débit** sur la connexion (anti force brute),
   taille des requêtes limitée, détails d'erreurs internes jamais renvoyés au client.
+- **Droit à l'effacement (RGPD)** : `DELETE /api/account` redemande le mot de passe, efface l'historique MongoDB puis le compte
+  (favoris et codes supprimés en cascade, avis rendus anonymes). Si MongoDB ne répond pas, rien n'est supprimé.
 - Protection contre l'**injection NoSQL** : seules des chaînes de caractères sont acceptées.
 - Secrets (`JWT_SECRET`, `DATABASE_URL`, `MONGODB_URI`, `BREVO_API_KEY`) uniquement dans des variables d'environnement.
 

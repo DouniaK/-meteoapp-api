@@ -10,6 +10,7 @@ const authRoutes = require("./routes/auth");
 const favoritesRoutes = require("./routes/favorites");
 const feedbacksRoutes = require("./routes/feedbacks");
 const historyRoutes = require("./routes/history");
+const accountRoutes = require("./routes/account");
 
 const app = express();
 
@@ -59,6 +60,8 @@ app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/favorites", favoritesRoutes);
 app.use("/api/feedbacks", feedbacksRoutes);
 app.use("/api/history", historyRoutes);
+// Suppression de compte : le mot de passe est vérifié, donc même limite anti force brute.
+app.use("/api/account", authLimiter, accountRoutes);
 
 app.use((req, res) => res.status(404).json({ error: "Route introuvable." }));
 app.use(errorHandler);

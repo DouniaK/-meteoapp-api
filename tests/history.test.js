@@ -100,6 +100,20 @@ describe("Historique de recherches (NoSQL / MongoDB)", () => {
     expect(b.body).toHaveLength(1);
   });
 
+  test("supprimer son compte efface aussi son historique MongoDB (RGPD)", async () => {
+    const carol = await registerUser("carol-h@test.fr");
+    await request(app).post("/api/history").set(authHeader(carol.token)).send({ city: "Nice" });
+    const db = await getDb();
+    expect(await db.collection("search_history").countDocuments({ userId: carol.user.id })).toBe(1);
+
+    const del = await request(app)
+      .delete("/api/account")
+      .set(authHeader(carol.token))
+      .send({ password: "motdepasse1" });
+    expect(del.status).toBe(204);
+    expect(await db.collection("search_history").countDocuments({ userId: carol.user.id })).toBe(0);
+  });
+
   test("/health indique l'état de la base NoSQL", async () => {
     const res = await request(app).get("/health");
     expect(res.status).toBe(200);
